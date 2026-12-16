@@ -2,12 +2,7 @@ package com.grahlman.gatsp.config;
 
 import java.nio.file.Path;
 
-/**
- * Tunable GA parameters parsed from CLI args.
- *
- * <p>The {@code crossoverType} field uses a String ("ox" or "uox") pending replacement with {@code
- * com.grahlman.gatsp.model.CrossoverType} once Group A is merged.
- */
+/** Tunable GA parameters parsed from CLI args. */
 public record Settings(
     Path inputFile,
     int numRuns,
