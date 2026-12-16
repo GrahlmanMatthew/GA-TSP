@@ -34,7 +34,7 @@ public record Settings(
     double crossoverRate = 0.95;
     double mutationRate = 0.05;
     boolean elitism = false;
-    int gifRunIndex = 0;
+    int gifRunIndex = -1; // -1 = auto-select globally best run
     Path outputDir = Path.of("output");
 
     for (int i = 0; i < args.length; i++) {

@@ -15,12 +15,16 @@ import java.util.List;
 /**
  * Renders a population-diversity chart: fitness standard deviation over generations.
  *
- * <p>High standard deviation = diverse population; near-zero = converged. A legend in the top-right
- * maps each colour to its run number.
+ * <p>High standard deviation = diverse population (many different-quality routes). Near-zero means
+ * the population has converged — all routes have similar fitness. A fast collapse can indicate
+ * premature convergence, where the GA settled in a local optimum too early.
+ *
+ * <p>A legend in the top-right maps each colour to its run number.
  */
 public final class DiversityChartRenderer {
 
-  private static final int PADDING_LEFT = 70;
+  // Wider left padding to accommodate the y-axis labels without overlap
+  private static final int PADDING_LEFT = 90;
   private static final int PADDING_RIGHT = 20;
   private static final int PADDING_TOP = 30;
   private static final int PADDING_BOTTOM = 50;
@@ -125,28 +129,36 @@ public final class DiversityChartRenderer {
     }
   }
 
+  /**
+   * Chooses a compact label format based on the magnitude of {@code maxStdDev}. Values below 0.001
+   * use scientific notation so none of the axis labels collapse to all-zeros.
+   */
+  private static String formatAxisLabel(double value, double maxStdDev) {
+    if (maxStdDev < 0.001) {
+      return String.format("%.2e", value);
+    }
+    if (maxStdDev < 0.01) {
+      return String.format("%.6f", value);
+    }
+    return String.format("%.5f", value);
+  }
+
   private static void drawAxesLabels(Graphics2D g, int plotW, int plotH, double maxStdDev) {
     g.setColor(new Color(Palette.INK));
     g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+    FontMetrics fm = g.getFontMetrics();
     for (int i = 0; i <= GRID_LINES; i++) {
       double val = maxStdDev * i / GRID_LINES;
-      String label = String.format("%.5f", val);
+      String label = formatAxisLabel(val, maxStdDev);
       int y = PADDING_TOP + plotH - (int) ((double) i / GRID_LINES * plotH);
-      g.drawString(label, 2, y + 4);
+      // Right-align labels so they sit flush against the plot area
+      int labelW = fm.stringWidth(label);
+      g.drawString(label, PADDING_LEFT - labelW - 4, y + 4);
     }
     String xLabel = "Generation";
-    int xLabelW = g.getFontMetrics().stringWidth(xLabel);
+    int xLabelW = fm.stringWidth(xLabel);
     g.drawString(
         xLabel, PADDING_LEFT + plotW / 2 - xLabelW / 2, PADDING_TOP + plotH + PADDING_BOTTOM - 5);
-    String yLabel = "Fitness StdDev";
-    int yLabelW = g.getFontMetrics().stringWidth(yLabel);
-    int yLabelX = PADDING_LEFT / 2 - 5;
-    int yLabelY = PADDING_TOP + plotH / 2 + yLabelW / 2;
-    java.awt.geom.AffineTransform orig = g.getTransform();
-    g.translate(yLabelX, yLabelY);
-    g.rotate(-Math.PI / 2);
-    g.drawString(yLabel, 0, 0);
-    g.setTransform(orig);
   }
 
   private static void drawTitle(Graphics2D g, String title) {

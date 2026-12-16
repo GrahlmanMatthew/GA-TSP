@@ -57,6 +57,7 @@ public class Main {
     List<List<GenerationRecord>> allRuns = new ArrayList<>();
     Route overallBest = null;
     double overallBestFitness = 0.0;
+    int bestRunIndex = 0;
 
     for (int r = 0; r < settings.numRuns(); r++) {
       long runSeed = settings.seed() + (long) r * 100;
@@ -78,6 +79,7 @@ public class Main {
       if (runBestFitness > overallBestFitness) {
         overallBestFitness = runBestFitness;
         overallBest = runBest;
+        bestRunIndex = r;
       }
       LOG.info(
           "Run {}/{} done - best dist: {}",
@@ -86,12 +88,25 @@ public class Main {
           String.format("%.1f", 1.0 / runBestFitness));
     }
 
-    writeOutputs(settings, cities, allRuns, overallBest);
+    writeOutputs(
+        settings,
+        cities,
+        allRuns,
+        overallBest,
+        resolveGifRun(settings, bestRunIndex, allRuns.size()));
     LOG.info("GA-TSP done - output written to {}", settings.outputDir());
   }
 
+  private static int resolveGifRun(Settings s, int autoIndex, int runCount) {
+    return s.gifRunIndex() >= 0 ? Math.min(s.gifRunIndex(), runCount - 1) : autoIndex;
+  }
+
   private static void writeOutputs(
-      Settings settings, List<City> cities, List<List<GenerationRecord>> allRuns, Route bestRoute) {
+      Settings settings,
+      List<City> cities,
+      List<List<GenerationRecord>> allRuns,
+      Route bestRoute,
+      int gifRunIndex) {
     Path outDir = settings.outputDir();
     try {
       Files.createDirectories(outDir);
@@ -104,12 +119,11 @@ public class Main {
     writePng(
         ConvergenceChartRenderer.render(allRuns, "Convergence"), outDir.resolve("convergence.png"));
     writePng(
-        DiversityChartRenderer.render(allRuns, "Population Diversity"),
+        DiversityChartRenderer.render(allRuns, "Population Diversity (Fitness Std Dev)"),
         outDir.resolve("diversity.png"));
 
-    int gifRun = Math.min(settings.gifRunIndex(), allRuns.size() - 1);
     try (FileOutputStream fos = new FileOutputStream(outDir.resolve("evolution.gif").toFile())) {
-      GifWriter.write(cities, allRuns.get(gifRun), fos);
+      GifWriter.write(cities, allRuns.get(gifRunIndex), fos);
     } catch (IOException e) {
       throw new UncheckedIOException("Cannot write evolution GIF", e);
     }

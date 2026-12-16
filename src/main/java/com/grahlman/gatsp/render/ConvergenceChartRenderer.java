@@ -15,8 +15,8 @@ import java.util.List;
 /**
  * Renders a convergence (fitness-over-generations) chart for one or more GA runs.
  *
- * <p>Each run draws two lines: best fitness (solid) and average fitness (dashed). A legend in the
- * top-right explains each run's colour and line style.
+ * <p>Each run draws two lines: best fitness (solid, full colour) and average fitness (dashed,
+ * lightened colour). A legend in the top-right explains each run's colour and line style.
  */
 public final class ConvergenceChartRenderer {
 
@@ -26,8 +26,11 @@ public final class ConvergenceChartRenderer {
   private static final int PADDING_BOTTOM = 50;
   private static final int GRID_LINES = 5;
   private static final int LEGEND_ROW_H = 18;
-  private static final int LEGEND_SWATCH_W = 28;
+  private static final int LEGEND_SWATCH_W = 32;
   private static final int LEGEND_PADDING = 8;
+
+  /** Blend factor toward white for avg lines: 0 = no change, 1 = pure white. */
+  private static final float AVG_LIGHTEN = 0.55f;
 
   /**
    * Renders a convergence chart for the given runs.
@@ -77,11 +80,20 @@ public final class ConvergenceChartRenderer {
     return img;
   }
 
+  /** Blend {@code color} toward white by {@code AVG_LIGHTEN} to produce the avg-line colour. */
+  private static Color lighten(int color) {
+    Color c = new Color(color);
+    int r = (int) (c.getRed() + (255 - c.getRed()) * AVG_LIGHTEN);
+    int gv = (int) (c.getGreen() + (255 - c.getGreen()) * AVG_LIGHTEN);
+    int b = (int) (c.getBlue() + (255 - c.getBlue()) * AVG_LIGHTEN);
+    return new Color(r, gv, b);
+  }
+
   private static void drawLegend(Graphics2D g, int runCount) {
     g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
     FontMetrics fm = g.getFontMetrics();
 
-    // Two rows per run: "Run N — best" and "Run N — avg"
+    // Two rows per run: "Run N — best" (solid) and "Run N — avg" (dashed)
     int rows = runCount * 2;
     int labelMaxW = fm.stringWidth("Run 5 — avg");
     int boxW = LEGEND_SWATCH_W + LEGEND_PADDING + labelMaxW + LEGEND_PADDING;
@@ -97,11 +109,11 @@ public final class ConvergenceChartRenderer {
 
     for (int i = 0; i < runCount; i++) {
       int color = Palette.RUN_COLORS[i % Palette.RUN_COLORS.length];
-      g.setColor(new Color(color));
 
-      // Best (solid)
+      // Best row (solid, full colour)
       int rowY = boxY + LEGEND_PADDING + i * 2 * LEGEND_ROW_H + LEGEND_ROW_H / 2;
-      g.setStroke(new BasicStroke(1.8f));
+      g.setColor(new Color(color));
+      g.setStroke(new BasicStroke(2f));
       g.drawLine(boxX + LEGEND_PADDING, rowY, boxX + LEGEND_PADDING + LEGEND_SWATCH_W, rowY);
       g.setColor(new Color(Palette.INK));
       g.drawString(
@@ -109,12 +121,10 @@ public final class ConvergenceChartRenderer {
           boxX + LEGEND_PADDING + LEGEND_SWATCH_W + 4,
           rowY + fm.getAscent() / 2);
 
-      // Avg (dashed)
-      g.setColor(new Color(color));
+      // Avg row (thin solid, lightened colour)
       int rowY2 = rowY + LEGEND_ROW_H;
-      g.setStroke(
-          new BasicStroke(
-              1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[] {5f, 3f}, 0f));
+      g.setColor(lighten(color));
+      g.setStroke(new BasicStroke(1f));
       g.drawLine(boxX + LEGEND_PADDING, rowY2, boxX + LEGEND_PADDING + LEGEND_SWATCH_W, rowY2);
       g.setColor(new Color(Palette.INK));
       g.drawString(
@@ -164,12 +174,13 @@ public final class ConvergenceChartRenderer {
       int color,
       boolean best) {
     if (gens < 2) return;
-    g.setColor(new Color(color));
-    g.setStroke(
-        best
-            ? new BasicStroke(1.8f)
-            : new BasicStroke(
-                1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[] {6f, 4f}, 0f));
+    if (best) {
+      g.setColor(new Color(color));
+      g.setStroke(new BasicStroke(2f));
+    } else {
+      g.setColor(lighten(color));
+      g.setStroke(new BasicStroke(1f));
+    }
     for (int i = 0; i < gens - 1; i++) {
       double v0 = best ? run.get(i).bestFitness() : run.get(i).averageFitness();
       double v1 = best ? run.get(i + 1).bestFitness() : run.get(i + 1).averageFitness();

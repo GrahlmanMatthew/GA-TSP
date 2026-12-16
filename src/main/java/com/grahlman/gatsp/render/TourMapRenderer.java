@@ -22,12 +22,14 @@ public final class TourMapRenderer {
   private static final Color COLOR_START = new Color(0xFFE74C3C, true); // warm red
 
   /**
-   * Renders the given cities and route to an 800x800 RGB image. The first city in the route is
-   * always drawn as the START node in red.
+   * Renders the given cities and route to an 800x800 RGB image.
    *
-   * @param cities all cities in the problem (used to determine coordinate bounds)
+   * <p>The start node is always {@code cities.get(0)} (city #1 in the TSPLIB file), so the same
+   * physical location is highlighted red in every frame and in the final tour map.
+   *
+   * @param cities all cities in the problem (determines coordinate bounds and the start node)
    * @param route the tour to draw
-   * @param overlay optional text drawn in the bottom-left corner; null to omit
+   * @param overlay optional text drawn bottom-left; null to omit (used by GifWriter for gen/dist)
    * @return an 800x800 TYPE_INT_RGB BufferedImage
    */
   public static BufferedImage render(List<City> cities, Route route, String overlay) {
@@ -52,9 +54,14 @@ public final class TourMapRenderer {
     float rangeX = maxX - minX == 0 ? 1 : maxX - minX;
     float rangeY = maxY - minY == 0 ? 1 : maxY - minY;
 
+    // Start node is always city #1 from the problem definition (cities.get(0)), so it stays
+    // at the same screen position regardless of which route or run is being rendered.
+    City startCity = cities.get(0);
+
     drawRouteLines(g, route.cities(), minX, rangeX, minY, rangeY);
-    drawCityNodes(g, cities, route.cities().get(0), minX, rangeX, minY, rangeY);
+    drawCityNodes(g, cities, startCity, minX, rangeX, minY, rangeY);
     drawDistanceLabel(g, route);
+    drawStartLegend(g);
 
     if (overlay != null) {
       drawOverlay(g, overlay);
@@ -85,7 +92,6 @@ public final class TourMapRenderer {
       float rangeX,
       float minY,
       float rangeY) {
-    // Draw all non-start cities first
     g.setColor(COLOR_INK);
     for (City city : cities) {
       if (city.equals(startCity)) continue;
@@ -98,7 +104,7 @@ public final class TourMapRenderer {
           Constants.CITY_NODE_RADIUS * 2);
     }
 
-    // Draw start city on top in red with label
+    // Start city: larger red dot, drawn on top of the route lines
     int sx = toPixelX(startCity.x(), minX, rangeX);
     int sy = toPixelY(startCity.y(), minY, rangeY);
     g.setColor(COLOR_START);
@@ -107,8 +113,31 @@ public final class TourMapRenderer {
         sy - Constants.START_NODE_RADIUS,
         Constants.START_NODE_RADIUS * 2,
         Constants.START_NODE_RADIUS * 2);
-    g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
-    g.drawString("START", sx + Constants.START_NODE_RADIUS + 3, sy + 4);
+  }
+
+  /** Small bottom-right legend: red dot = Start. */
+  private static void drawStartLegend(Graphics2D g) {
+    int margin = 8;
+    int dotR = 5;
+    g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
+    FontMetrics fm = g.getFontMetrics();
+    String label = "Start";
+    int textW = fm.stringWidth(label);
+    int boxW = dotR * 2 + 6 + textW + margin * 2;
+    int boxH = fm.getHeight() + margin;
+    int boxX = Constants.IMAGE_WIDTH - boxW - margin;
+    int boxY = Constants.IMAGE_HEIGHT - boxH - margin;
+
+    g.setColor(new Color(0xCCFFFFFF, true));
+    g.fillRect(boxX, boxY, boxW, boxH);
+
+    int dotX = boxX + margin + dotR;
+    int dotY = boxY + boxH / 2;
+    g.setColor(COLOR_START);
+    g.fillOval(dotX - dotR, dotY - dotR, dotR * 2, dotR * 2);
+
+    g.setColor(COLOR_INK);
+    g.drawString(label, dotX + dotR + 4, dotY + fm.getAscent() / 2);
   }
 
   private static void drawDistanceLabel(Graphics2D g, Route route) {
@@ -118,12 +147,10 @@ public final class TourMapRenderer {
     int margin = 8;
     int textW = fm.stringWidth(text) + margin * 2;
     int textH = fm.getHeight() + margin;
-    int x = margin;
-    int y = margin;
     g.setColor(new Color(0xCCFFFFFF, true));
-    g.fillRect(x, y, textW, textH);
+    g.fillRect(margin, margin, textW, textH);
     g.setColor(COLOR_INK);
-    g.drawString(text, x + margin, y + fm.getAscent() + margin / 2);
+    g.drawString(text, margin * 2, margin + fm.getAscent() + margin / 2);
   }
 
   private static void drawOverlay(Graphics2D g, String text) {
@@ -133,10 +160,12 @@ public final class TourMapRenderer {
     int textW = fm.stringWidth(text) + margin * 2;
     int textH = fm.getHeight() + margin;
     int y = Constants.IMAGE_HEIGHT - textH - margin;
+    // Offset right enough to avoid colliding with the start legend
+    int x = margin;
     g.setColor(new Color(0xCCFFFFFF, true));
-    g.fillRect(margin, y, textW, textH);
+    g.fillRect(x, y, textW, textH);
     g.setColor(COLOR_INK);
-    g.drawString(text, margin * 2, y + fm.getAscent() + margin / 2);
+    g.drawString(text, x + margin, y + fm.getAscent() + margin / 2);
   }
 
   private static int toPixelX(float x, float minX, float rangeX) {
