@@ -1,0 +1,37 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-dotenv
+
+  - repo: local
+    hooks:
+      - id: spotless
+        name: spotless check
+        entry: ./mvnw -q spotless:check
+        language: system
+        pass_filenames: false
+        types: [java]
+      - id: checkstyle
+        name: checkstyle
+        entry: ./mvnw -q checkstyle:check
+        language: system
+        pass_filenames: false
+        types: [java]
+      - id: test
+        name: maven test
+        entry: ./mvnw -q test
+        language: system
+        pass_filenames: false
+        types: [java]
+
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v3.4.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, chore, docs, refactor, test, ci]
