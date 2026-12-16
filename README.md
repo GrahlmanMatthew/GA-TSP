@@ -5,16 +5,22 @@
 [![CI](https://github.com/GrahlmanMatthew/GA-TSP/actions/workflows/ci.yml/badge.svg)](https://github.com/GrahlmanMatthew/GA-TSP/actions/workflows/ci.yml)
 ![GitHub release](https://img.shields.io/github/v/release/GrahlmanMatthew/GA-TSP)
 
-<!-- Add demo GIF here before merging to main -->
+![Route evolution](output/evolution.gif)
 
 ## How it works
 
-A population of random tours is evolved over many generations using tournament
-selection, uniform-order crossover (UOX) or order crossover (OX), and swap
-mutation. Fitness is the inverse of total Euclidean tour distance — shorter
-routes score higher. After all runs complete, the program writes four output
-files: a static tour map, a fitness convergence chart, a population diversity
-chart, and an animated GIF of the best tour evolving across generations.
+The **Travelling Salesman Problem (TSP)** asks: given a list of cities, what is the
+shortest possible route that visits each city exactly once and returns to the start?
+It is one of the most studied problems in computer science — simple to state,
+but computationally hard to solve exactly at scale.
+
+This project attacks TSP with a **Genetic Algorithm**. A population of random tours
+is evolved over many generations using tournament selection, uniform-order crossover
+(UOX) or order crossover (OX), and swap mutation. Fitness is the inverse of total
+Euclidean tour distance — shorter routes score higher. After all runs complete, the
+program writes four output files: a static tour map, a fitness convergence chart,
+a population diversity chart, and an animated GIF of the best tour evolving across
+generations.
 
 ## Prerequisites
 
@@ -41,7 +47,7 @@ pre-commit install --hook-type commit-msg
 
 ```bash
 ./mvnw package
-java -jar target/ga-tsp-0.1.0.jar \
+java -jar target/ga-tsp-1.0.0.jar \
   --file data/berlin52.tsp \
   --runs 5 \
   --seed 21 \

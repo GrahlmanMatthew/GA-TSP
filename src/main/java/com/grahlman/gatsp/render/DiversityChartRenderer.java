@@ -6,6 +6,7 @@ import com.grahlman.gatsp.palette.Palette;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -14,7 +15,8 @@ import java.util.List;
 /**
  * Renders a population-diversity chart: fitness standard deviation over generations.
  *
- * <p>High standard deviation = diverse population; near-zero = converged.
+ * <p>High standard deviation = diverse population; near-zero = converged. A legend in the top-right
+ * maps each colour to its run number.
  */
 public final class DiversityChartRenderer {
 
@@ -23,6 +25,9 @@ public final class DiversityChartRenderer {
   private static final int PADDING_TOP = 30;
   private static final int PADDING_BOTTOM = 50;
   private static final int GRID_LINES = 5;
+  private static final int LEGEND_ROW_H = 18;
+  private static final int LEGEND_SWATCH_W = 28;
+  private static final int LEGEND_PADDING = 8;
 
   /**
    * Renders the diversity chart.
@@ -78,8 +83,37 @@ public final class DiversityChartRenderer {
       }
     }
 
+    drawLegend(g, runs.size());
     g.dispose();
     return img;
+  }
+
+  private static void drawLegend(Graphics2D g, int runCount) {
+    g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
+    FontMetrics fm = g.getFontMetrics();
+
+    int labelMaxW = fm.stringWidth("Run 5");
+    int boxW = LEGEND_SWATCH_W + LEGEND_PADDING + labelMaxW + LEGEND_PADDING;
+    int boxH = runCount * LEGEND_ROW_H + LEGEND_PADDING * 2;
+    int boxX = PADDING_LEFT + (Constants.CHART_WIDTH - PADDING_LEFT - PADDING_RIGHT) - boxW - 10;
+    int boxY = PADDING_TOP + 10;
+
+    g.setColor(new Color(0xEEFFFFFF, true));
+    g.fillRoundRect(boxX, boxY, boxW, boxH, 6, 6);
+    g.setColor(new Color(Palette.GRID));
+    g.setStroke(new BasicStroke(1f));
+    g.drawRoundRect(boxX, boxY, boxW, boxH, 6, 6);
+
+    for (int i = 0; i < runCount; i++) {
+      int color = Palette.RUN_COLORS[i % Palette.RUN_COLORS.length];
+      int rowY = boxY + LEGEND_PADDING + i * LEGEND_ROW_H + LEGEND_ROW_H / 2;
+      g.setColor(new Color(color));
+      g.setStroke(new BasicStroke(1.8f));
+      g.drawLine(boxX + LEGEND_PADDING, rowY, boxX + LEGEND_PADDING + LEGEND_SWATCH_W, rowY);
+      g.setColor(new Color(Palette.INK));
+      g.drawString(
+          "Run " + (i + 1), boxX + LEGEND_PADDING + LEGEND_SWATCH_W + 4, rowY + fm.getAscent() / 2);
+    }
   }
 
   private static void drawGrid(Graphics2D g, int plotW, int plotH) {

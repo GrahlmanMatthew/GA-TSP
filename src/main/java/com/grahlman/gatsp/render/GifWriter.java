@@ -14,7 +14,8 @@ import java.util.List;
  * Writes an animated GIF showing the best route evolving across generations.
  *
  * <p>Option A: best-route-only morph — each frame renders the best route found up to that
- * generation, so the viewer watches the tour gradually shrink and straighten.
+ * generation, so the viewer watches the tour gradually shrink and straighten. The final state is
+ * held for several extra frames before looping.
  */
 public final class GifWriter {
 
@@ -38,18 +39,27 @@ public final class GifWriter {
       encoder.setRepeat(0);
       encoder.setQuality(1);
 
+      GenerationRecord lastRec = null;
       for (int i = 0; i < frameCount; i++) {
         int idx = (int) (i * step);
-        GenerationRecord rec = records.get(idx);
+        lastRec = records.get(idx);
         String overlay =
-            String.format("gen %d  dist %.1f", rec.generation(), 1.0 / rec.bestFitness());
-        BufferedImage frame = TourMapRenderer.render(cities, rec.bestRoute(), overlay);
-        int delay =
-            (i == frameCount - 1)
-                ? Constants.GIF_FINAL_FRAME_DELAY_MS / 10
-                : Constants.GIF_FRAME_DELAY_MS / 10;
-        encoder.setDelay(delay);
+            String.format("gen %d  dist %.1f", lastRec.generation(), 1.0 / lastRec.bestFitness());
+        BufferedImage frame = TourMapRenderer.render(cities, lastRec.bestRoute(), overlay);
+        encoder.setDelay(Constants.GIF_FRAME_DELAY_MS / 10);
         encoder.addFrame(frame);
+      }
+
+      // Hold final frame: GIF_END_REPEAT_FRAMES still frames with long pause
+      if (lastRec != null) {
+        String overlay =
+            String.format("gen %d  dist %.1f", lastRec.generation(), 1.0 / lastRec.bestFitness());
+        BufferedImage finalFrame = TourMapRenderer.render(cities, lastRec.bestRoute(), overlay);
+        int finalDelay = Constants.GIF_FINAL_FRAME_DELAY_MS / 10;
+        for (int e = 0; e < Constants.GIF_END_REPEAT_FRAMES; e++) {
+          encoder.setDelay(finalDelay);
+          encoder.addFrame(finalFrame);
+        }
       }
 
       encoder.finish();

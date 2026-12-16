@@ -6,6 +6,7 @@ import com.grahlman.gatsp.palette.Palette;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -14,7 +15,8 @@ import java.util.List;
 /**
  * Renders a convergence (fitness-over-generations) chart for one or more GA runs.
  *
- * <p>Each run draws two lines: best fitness (solid) and average fitness (dashed).
+ * <p>Each run draws two lines: best fitness (solid) and average fitness (dashed). A legend in the
+ * top-right explains each run's colour and line style.
  */
 public final class ConvergenceChartRenderer {
 
@@ -23,6 +25,9 @@ public final class ConvergenceChartRenderer {
   private static final int PADDING_TOP = 30;
   private static final int PADDING_BOTTOM = 50;
   private static final int GRID_LINES = 5;
+  private static final int LEGEND_ROW_H = 18;
+  private static final int LEGEND_SWATCH_W = 28;
+  private static final int LEGEND_PADDING = 8;
 
   /**
    * Renders a convergence chart for the given runs.
@@ -55,7 +60,7 @@ public final class ConvergenceChartRenderer {
             .max()
             .orElse(1.0);
 
-    drawGrid(g, plotW, plotH, maxFitness);
+    drawGrid(g, plotW, plotH);
     drawAxesLabels(g, plotW, plotH, maxFitness);
     drawTitle(g, title);
 
@@ -67,11 +72,59 @@ public final class ConvergenceChartRenderer {
       drawLine(g, run, gens, plotW, plotH, maxFitness, color, false);
     }
 
+    drawLegend(g, runs.size());
     g.dispose();
     return img;
   }
 
-  private static void drawGrid(Graphics2D g, int plotW, int plotH, double maxFitness) {
+  private static void drawLegend(Graphics2D g, int runCount) {
+    g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
+    FontMetrics fm = g.getFontMetrics();
+
+    // Two rows per run: "Run N — best" and "Run N — avg"
+    int rows = runCount * 2;
+    int labelMaxW = fm.stringWidth("Run 5 — avg");
+    int boxW = LEGEND_SWATCH_W + LEGEND_PADDING + labelMaxW + LEGEND_PADDING;
+    int boxH = rows * LEGEND_ROW_H + LEGEND_PADDING * 2;
+    int boxX = PADDING_LEFT + (Constants.CHART_WIDTH - PADDING_LEFT - PADDING_RIGHT) - boxW - 10;
+    int boxY = PADDING_TOP + 10;
+
+    g.setColor(new Color(0xEEFFFFFF, true));
+    g.fillRoundRect(boxX, boxY, boxW, boxH, 6, 6);
+    g.setColor(new Color(Palette.GRID));
+    g.setStroke(new BasicStroke(1f));
+    g.drawRoundRect(boxX, boxY, boxW, boxH, 6, 6);
+
+    for (int i = 0; i < runCount; i++) {
+      int color = Palette.RUN_COLORS[i % Palette.RUN_COLORS.length];
+      g.setColor(new Color(color));
+
+      // Best (solid)
+      int rowY = boxY + LEGEND_PADDING + i * 2 * LEGEND_ROW_H + LEGEND_ROW_H / 2;
+      g.setStroke(new BasicStroke(1.8f));
+      g.drawLine(boxX + LEGEND_PADDING, rowY, boxX + LEGEND_PADDING + LEGEND_SWATCH_W, rowY);
+      g.setColor(new Color(Palette.INK));
+      g.drawString(
+          "Run " + (i + 1) + " — best",
+          boxX + LEGEND_PADDING + LEGEND_SWATCH_W + 4,
+          rowY + fm.getAscent() / 2);
+
+      // Avg (dashed)
+      g.setColor(new Color(color));
+      int rowY2 = rowY + LEGEND_ROW_H;
+      g.setStroke(
+          new BasicStroke(
+              1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[] {5f, 3f}, 0f));
+      g.drawLine(boxX + LEGEND_PADDING, rowY2, boxX + LEGEND_PADDING + LEGEND_SWATCH_W, rowY2);
+      g.setColor(new Color(Palette.INK));
+      g.drawString(
+          "Run " + (i + 1) + " — avg",
+          boxX + LEGEND_PADDING + LEGEND_SWATCH_W + 4,
+          rowY2 + fm.getAscent() / 2);
+    }
+  }
+
+  private static void drawGrid(Graphics2D g, int plotW, int plotH) {
     g.setColor(new Color(Palette.GRID));
     g.setStroke(new BasicStroke(1f));
     for (int i = 0; i <= GRID_LINES; i++) {

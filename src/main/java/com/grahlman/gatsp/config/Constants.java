@@ -11,7 +11,16 @@ public final class Constants {
   public static final int CHART_WIDTH = 900;
   public static final int CHART_HEIGHT = 500;
   public static final int GIF_FRAME_COUNT = 60;
-  public static final int GIF_FRAME_DELAY_MS = 150;
-  public static final int GIF_FINAL_FRAME_DELAY_MS = 2000;
+
+  /** Delay per animation frame in milliseconds (AnimatedGifEncoder takes centiseconds). */
+  public static final int GIF_FRAME_DELAY_MS = 350;
+
+  /** Delay for the final frame before the loop restarts. */
+  public static final int GIF_FINAL_FRAME_DELAY_MS = 4000;
+
+  /** Number of extra still frames appended after the last animation frame. */
+  public static final int GIF_END_REPEAT_FRAMES = 4;
+
   public static final int CITY_NODE_RADIUS = 5;
+  public static final int START_NODE_RADIUS = 8;
 }

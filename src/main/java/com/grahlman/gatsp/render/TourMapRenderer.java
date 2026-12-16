@@ -7,6 +7,7 @@ import com.grahlman.gatsp.palette.Palette;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -17,13 +18,16 @@ public final class TourMapRenderer {
 
   private static final int PADDING = 40;
   private static final int INNER = Constants.IMAGE_WIDTH - 2 * PADDING;
+  private static final Color COLOR_INK = new Color(Palette.INK);
+  private static final Color COLOR_START = new Color(0xFFE74C3C, true); // warm red
 
   /**
-   * Renders the given cities and route to an 800x800 RGB image.
+   * Renders the given cities and route to an 800x800 RGB image. The first city in the route is
+   * always drawn as the START node in red.
    *
    * @param cities all cities in the problem (used to determine coordinate bounds)
    * @param route the tour to draw
-   * @param overlay optional text overlay drawn in the bottom-left corner; null to omit
+   * @param overlay optional text drawn in the bottom-left corner; null to omit
    * @return an 800x800 TYPE_INT_RGB BufferedImage
    */
   public static BufferedImage render(List<City> cities, Route route, String overlay) {
@@ -48,29 +52,9 @@ public final class TourMapRenderer {
     float rangeX = maxX - minX == 0 ? 1 : maxX - minX;
     float rangeY = maxY - minY == 0 ? 1 : maxY - minY;
 
-    g.setColor(new Color(Palette.INK));
-    g.setStroke(new BasicStroke(1.5f));
-
-    List<City> tour = route.cities();
-    for (int i = 0; i < tour.size(); i++) {
-      City from = tour.get(i);
-      City to = tour.get((i + 1) % tour.size());
-      g.drawLine(
-          toPixelX(from.x(), minX, rangeX),
-          toPixelY(from.y(), minY, rangeY),
-          toPixelX(to.x(), minX, rangeX),
-          toPixelY(to.y(), minY, rangeY));
-    }
-
-    for (City city : cities) {
-      int cx = toPixelX(city.x(), minX, rangeX);
-      int cy = toPixelY(city.y(), minY, rangeY);
-      g.fillOval(
-          cx - Constants.CITY_NODE_RADIUS,
-          cy - Constants.CITY_NODE_RADIUS,
-          Constants.CITY_NODE_RADIUS * 2,
-          Constants.CITY_NODE_RADIUS * 2);
-    }
+    drawRouteLines(g, route.cities(), minX, rangeX, minY, rangeY);
+    drawCityNodes(g, cities, route.cities().get(0), minX, rangeX, minY, rangeY);
+    drawDistanceLabel(g, route);
 
     if (overlay != null) {
       drawOverlay(g, overlay);
@@ -80,16 +64,79 @@ public final class TourMapRenderer {
     return img;
   }
 
+  private static void drawRouteLines(
+      Graphics2D g, List<City> tour, float minX, float rangeX, float minY, float rangeY) {
+    g.setColor(COLOR_INK);
+    g.setStroke(new BasicStroke(1.5f));
+    for (int i = 0; i < tour.size(); i++) {
+      City from = tour.get(i);
+      City to = tour.get((i + 1) % tour.size());
+      g.drawLine(
+          toPixelX(from.x(), minX, rangeX), toPixelY(from.y(), minY, rangeY),
+          toPixelX(to.x(), minX, rangeX), toPixelY(to.y(), minY, rangeY));
+    }
+  }
+
+  private static void drawCityNodes(
+      Graphics2D g,
+      List<City> cities,
+      City startCity,
+      float minX,
+      float rangeX,
+      float minY,
+      float rangeY) {
+    // Draw all non-start cities first
+    g.setColor(COLOR_INK);
+    for (City city : cities) {
+      if (city.equals(startCity)) continue;
+      int cx = toPixelX(city.x(), minX, rangeX);
+      int cy = toPixelY(city.y(), minY, rangeY);
+      g.fillOval(
+          cx - Constants.CITY_NODE_RADIUS,
+          cy - Constants.CITY_NODE_RADIUS,
+          Constants.CITY_NODE_RADIUS * 2,
+          Constants.CITY_NODE_RADIUS * 2);
+    }
+
+    // Draw start city on top in red with label
+    int sx = toPixelX(startCity.x(), minX, rangeX);
+    int sy = toPixelY(startCity.y(), minY, rangeY);
+    g.setColor(COLOR_START);
+    g.fillOval(
+        sx - Constants.START_NODE_RADIUS,
+        sy - Constants.START_NODE_RADIUS,
+        Constants.START_NODE_RADIUS * 2,
+        Constants.START_NODE_RADIUS * 2);
+    g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+    g.drawString("START", sx + Constants.START_NODE_RADIUS + 3, sy + 4);
+  }
+
+  private static void drawDistanceLabel(Graphics2D g, Route route) {
+    String text = String.format("Distance: %.1f", route.getDistance());
+    g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+    FontMetrics fm = g.getFontMetrics();
+    int margin = 8;
+    int textW = fm.stringWidth(text) + margin * 2;
+    int textH = fm.getHeight() + margin;
+    int x = margin;
+    int y = margin;
+    g.setColor(new Color(0xCCFFFFFF, true));
+    g.fillRect(x, y, textW, textH);
+    g.setColor(COLOR_INK);
+    g.drawString(text, x + margin, y + fm.getAscent() + margin / 2);
+  }
+
   private static void drawOverlay(Graphics2D g, String text) {
     g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+    FontMetrics fm = g.getFontMetrics();
     int margin = 8;
-    int textWidth = g.getFontMetrics().stringWidth(text) + margin * 2;
-    int textHeight = g.getFontMetrics().getHeight() + margin;
-    int y = Constants.IMAGE_HEIGHT - textHeight - margin;
+    int textW = fm.stringWidth(text) + margin * 2;
+    int textH = fm.getHeight() + margin;
+    int y = Constants.IMAGE_HEIGHT - textH - margin;
     g.setColor(new Color(0xCCFFFFFF, true));
-    g.fillRect(margin, y, textWidth, textHeight);
-    g.setColor(new Color(Palette.INK));
-    g.drawString(text, margin * 2, y + g.getFontMetrics().getAscent() + margin / 2);
+    g.fillRect(margin, y, textW, textH);
+    g.setColor(COLOR_INK);
+    g.drawString(text, margin * 2, y + fm.getAscent() + margin / 2);
   }
 
   private static int toPixelX(float x, float minX, float rangeX) {

@@ -38,7 +38,7 @@ public class Main {
    * <p>Split from main() so integration tests can call it without spawning a process.
    */
   public static void run(String[] args) {
-    LOG.info("GA-TSP 0.1.0 - starting");
+    LOG.info("GA-TSP 1.0.0 - starting");
     Settings settings = Settings.fromArgs(args);
     LOG.info(
         "Settings loaded: file={} pop={} gens={} runs={}",
@@ -99,6 +99,7 @@ public class Main {
       throw new UncheckedIOException("Cannot create output directory: " + outDir, e);
     }
 
+    // Tour map: distance shown top-left; start node labelled in render
     writePng(TourMapRenderer.render(cities, bestRoute, null), outDir.resolve("tour_map.png"));
     writePng(
         ConvergenceChartRenderer.render(allRuns, "Convergence"), outDir.resolve("convergence.png"));
