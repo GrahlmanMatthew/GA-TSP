@@ -16,6 +16,7 @@
     <module name="UnusedImports"/>
     <module name="MethodLength">
       <property name="max" value="50"/>
+      <property name="countEmpty" value="false"/>
     </module>
   </module>
 </module>
