@@ -13,7 +13,7 @@ public final class Constants {
   public static final int GIF_FRAME_COUNT = 90;
 
   /** Delay per animation frame in milliseconds (AnimatedGifEncoder takes centiseconds). */
-  public static final int GIF_FRAME_DELAY_MS = 300;
+  public static final int GIF_FRAME_DELAY_MS = 1200;
 
   /** Delay for the final frame before the loop restarts. */
   public static final int GIF_FINAL_FRAME_DELAY_MS = 4000;
