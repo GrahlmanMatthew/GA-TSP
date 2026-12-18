@@ -39,6 +39,26 @@ class GifWriterTest {
     assertThat(out.size()).isGreaterThan(100);
   }
 
+  @Test
+  void sampleIndicesAreDenseEarlyAndSparseLate() {
+    List<Integer> indices = GifWriter.sampleIndices(300, 60);
+
+    assertThat(indices.get(0)).isZero();
+    assertThat(indices.get(indices.size() - 1)).isEqualTo(299);
+    assertThat(indices).isSorted().doesNotHaveDuplicates();
+
+    int firstGap = indices.get(1) - indices.get(0);
+    int lastGap = indices.get(indices.size() - 1) - indices.get(indices.size() - 2);
+    assertThat(firstGap).isLessThan(lastGap);
+    long inFirstTenPercent = indices.stream().filter(i -> i < 30).count();
+    assertThat(inFirstTenPercent).isGreaterThanOrEqualTo(15);
+  }
+
+  @Test
+  void sampleIndicesNeverExceedRecordCount() {
+    assertThat(GifWriter.sampleIndices(5, 60)).containsExactly(0, 1, 2, 3, 4);
+  }
+
   private static List<GenerationRecord> buildRecords(List<City> cities, Route route, int count) {
     List<GenerationRecord> records = new ArrayList<>();
     for (int i = 0; i < count; i++) {

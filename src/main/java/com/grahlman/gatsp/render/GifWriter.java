@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -30,9 +31,6 @@ public final class GifWriter {
   public static void write(List<City> cities, List<GenerationRecord> records, OutputStream out) {
     if (records.isEmpty()) return;
 
-    int frameCount = Math.min(Constants.GIF_FRAME_COUNT, records.size());
-    double step = (double) records.size() / frameCount;
-
     AnimatedGifEncoder encoder = new AnimatedGifEncoder();
     try {
       encoder.start(out);
@@ -40,8 +38,7 @@ public final class GifWriter {
       encoder.setQuality(1);
 
       GenerationRecord lastRec = null;
-      for (int i = 0; i < frameCount; i++) {
-        int idx = (int) (i * step);
+      for (int idx : sampleIndices(records.size(), Constants.GIF_FRAME_COUNT)) {
         lastRec = records.get(idx);
         String overlay =
             String.format("gen %d  dist %.1f", lastRec.generation(), 1.0 / lastRec.bestFitness());
@@ -66,6 +63,38 @@ public final class GifWriter {
     } catch (Exception e) {
       throw new UncheckedIOException("Failed to write animated GIF", new IOException(e));
     }
+  }
+
+  /**
+   * Picks which generations become frames. Quadratic ease-in: the tour untangles within the first
+   * few generations, so early generations get nearly one frame each while later (slow) progress is
+   * sampled sparsely.
+   *
+   * @return strictly ascending record indices, always starting at 0 and ending at the last record
+   */
+  static List<Integer> sampleIndices(int recordCount, int maxFrames) {
+    int frameCount = Math.min(maxFrames, recordCount);
+    List<Integer> indices = new ArrayList<>();
+    if (frameCount == 1) {
+      indices.add(recordCount - 1);
+      return indices;
+    }
+    if (recordCount <= maxFrames) {
+      for (int i = 0; i < recordCount; i++) {
+        indices.add(i);
+      }
+      return indices;
+    }
+    int previous = -1;
+    for (int i = 0; i < frameCount; i++) {
+      double t = (double) i / (frameCount - 1);
+      int idx = (int) Math.round(t * t * (recordCount - 1));
+      if (idx > previous) {
+        indices.add(idx);
+        previous = idx;
+      }
+    }
+    return indices;
   }
 
   private GifWriter() {}
