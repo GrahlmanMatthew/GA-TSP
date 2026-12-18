@@ -47,7 +47,7 @@ pre-commit install --hook-type commit-msg
 
 ```bash
 ./mvnw package
-java -jar target/ga-tsp-1.0.0.jar \
+java -jar target/ga-tsp-1.0.1.jar \
   --file data/berlin52.tsp \
   --runs 5 \
   --seed 21 \

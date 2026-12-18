@@ -38,7 +38,7 @@ public class Main {
    * <p>Split from main() so integration tests can call it without spawning a process.
    */
   public static void run(String[] args) {
-    LOG.info("GA-TSP 1.0.0 - starting");
+    LOG.info("GA-TSP 1.0.1 - starting");
     Settings settings = Settings.fromArgs(args);
     LOG.info(
         "Settings loaded: file={} pop={} gens={} runs={}",
